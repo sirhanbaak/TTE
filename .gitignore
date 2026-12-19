@@ -10,5 +10,8 @@ certs/
 # Variabel lingkungan lokal (contoh aman: .env.example)
 .env
 
+# State runtime (kredensial passkey & upload) -- jangan di-commit
+data/
+
 # Output demo (bisa dibuat ulang lewat skrip)
 # signed/ dan input/ sengaja dibiarkan agar hasil demo mudah diperiksa
