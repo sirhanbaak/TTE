@@ -1,0 +1,18 @@
+# Blueprint deploy Render untuk demo TTE (FastAPI + pyHanko).
+# Deploy: Render Dashboard -> New -> Blueprint -> pilih repo ini.
+# Catatan: aplikasi menyimpan challenge passkey di memori proses,
+# jadi jalankan SATU instance saja.
+services:
+  - type: web
+    name: tte-demo
+    runtime: docker
+    region: singapore
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: TTE_RP_ID
+        sync: false
+      - key: TTE_ORIGIN
+        sync: false
+      - key: TTE_PASSPHRASE
+        sync: false

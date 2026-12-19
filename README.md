@@ -8,6 +8,10 @@ app_port: 8000
 pinned: false
 ---
 
+> Catatan: deploy utama sekarang di **Render** (lihat `render.yaml` dan bagian
+> "Deploy ke Render" di bawah). Front matter di atas tetap dipertahankan agar
+> repo ini juga bisa dipush sebagai Hugging Face Space.
+
 # TTE Demo — Tanda Tangan Elektronik PDF
 
 Aplikasi demo sederhana untuk menempelkan **sertifikat elektronik** ke dalam file PDF
@@ -153,7 +157,44 @@ Jika PDF diubah setelah ditandatangani, `Intact` menjadi `False` dan skrip kelua
 .\.venv\Scripts\python -m pytest tests -v
 ```
 
-## Deploy ke Hugging Face Spaces (Docker)
+## Deploy ke Render (Docker)
+
+Repo sudah dilengkapi `render.yaml` (Blueprint), `Dockerfile`, `docker-entrypoint.sh`,
+dan `.dockerignore`.
+
+1. Buat layanan baru di [Render](https://render.com): **New → Blueprint** →
+   hubungkan repo ini (`sirhanbaak/TTE`). Render membaca `render.yaml` dan membuat
+   web service Docker bernama `tte-demo` di region Singapura.
+2. Saat pertama kali sync, Render meminta nilai untuk environment variable
+   (`sync: false`):
+
+   | Variabel | Nilai |
+   |---|---|
+   | `TTE_RP_ID` | `<nama-service>.onrender.com` (tanpa `https://`) |
+   | `TTE_ORIGIN` | `https://<nama-service>.onrender.com` |
+   | `TTE_PASSPHRASE` | passphrase rahasia (ganti dari `demo1234`) |
+
+3. Deploy. Render memberi URL HTTPS `https://<nama-service>.onrender.com` yang
+   memenuhi syarat WebAuthn.
+
+Catatan penting:
+
+- Free tier Render **tidur setelah ~15 menit idle** (request pertama berikutnya
+  lambat ~1 menit) dan memakai disk *ephemeral*: `data/`, `signed/`, dan `certs/`
+  hilang saat restart. Sertifikat demo dibuat ulang otomatis saat boot, tetapi
+  passkey perlu didaftarkan ulang. Untuk data persisten tambahkan disk berbayar
+  (mis. mount `data`, `signed`, `certs`).
+- Jalankan **satu instance saja**: challenge passkey disimpan di memori proses.
+- Untuk TTE yang sah secara hukum, private key seharusnya berada di HSM/PSrE
+  tersertifikasi, bukan di container aplikasi.
+- Uji image secara lokal:
+
+  ```powershell
+  docker build -t tte-demo .
+  docker run --rm -p 8000:8000 -e TTE_RP_ID=localhost -e TTE_ORIGIN=http://localhost:8000 tte-demo
+  ```
+
+## Deploy ke Hugging Face Spaces (Docker, alternatif)
 
 Repo sudah dilengkapi `Dockerfile`, `docker-entrypoint.sh`, `.dockerignore`, dan
 front matter `sdk: docker` di awal README ini, sehingga bisa langsung dipakai
