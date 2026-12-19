@@ -1,4 +1,5 @@
 # Image produksi demo TTE (FastAPI + pyHanko).
+# Dipakai untuk Hugging Face Spaces (sdk: docker, app_port: 8000 di README).
 FROM python:3.14-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

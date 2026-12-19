@@ -1,3 +1,13 @@
+---
+title: TTE Demo
+emoji: 🖋️
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 8000
+pinned: false
+---
+
 # TTE Demo — Tanda Tangan Elektronik PDF
 
 Aplikasi demo sederhana untuk menempelkan **sertifikat elektronik** ke dalam file PDF
@@ -143,34 +153,44 @@ Jika PDF diubah setelah ditandatangani, `Intact` menjadi `False` dan skrip kelua
 .\.venv\Scripts\python -m pytest tests -v
 ```
 
-## Deploy ke Railway (Docker)
+## Deploy ke Hugging Face Spaces (Docker)
 
 Repo sudah dilengkapi `Dockerfile`, `docker-entrypoint.sh`, `.dockerignore`, dan
-`railway.toml`, jadi deploy tidak perlu konfigurasi tambahan yang rumit.
+front matter `sdk: docker` di awal README ini, sehingga bisa langsung dipakai
+sebagai Space.
 
-1. Buat project baru di [Railway](https://railway.com) → **Deploy from GitHub repo** →
-   pilih repo ini (Railway otomatis memakai `Dockerfile` dari `railway.toml`).
-2. Tambahkan **Volume** dan mount ke `/app/data`, `/app/signed`, `/app/certs`, dan
-   `/app/input` agar kredensial passkey, PDF hasil tanda tangan, dan sertifikat
-   tetap tersimpan antar restart.
-3. Di tab **Variables**, isi (contoh di `.env.example`):
+1. Buat Space baru di [Hugging Face](https://huggingface.co/new-space):
+   pilih **Docker** → template **Blank**, lalu tentukan nama Space.
+2. Push repo ke Space (butuh [token HF](https://huggingface.co/settings/tokens)
+   dengan scope *write*, atau login lewat `hf auth login`):
+
+   ```powershell
+   git remote add hf https://huggingface.co/spaces/<user>/<space>
+   git push hf main
+   ```
+
+   Alternatif: unggah lewat UI Space atau `hf upload`.
+3. Di **Settings → Variables and secrets** Space, isi (contoh di `.env.example`):
 
    | Variabel | Nilai |
    |---|---|
-   | `TTE_RP_ID` | `nama-app.up.railway.app` (tanpa `https://`) |
-   | `TTE_ORIGIN` | `https://nama-app.up.railway.app` |
-   | `TTE_PASSPHRASE` | passphrase rahasia (ganti dari `demo1234`) |
+   | `TTE_RP_ID` | `<user>-<space>.hf.space` (tanpa `https://`) |
+   | `TTE_ORIGIN` | `https://<user>-<space>.hf.space` |
+   | `TTE_PASSPHRASE` | passphrase rahasia (simpan sebagai *Secret*) |
 
-4. Di **Settings → Networking**, klik **Generate Domain** (HTTPS otomatis).
-   WebAuthn mensyaratkan HTTPS di domain non-localhost, jadi domain Railway ini
-   langsung memenuhi syarat.
-5. Deploy. Saat boot pertama, entrypoint membuat sertifikat demo otomatis jika
-   `certs/demo.p12` belum ada di volume.
+4. Space otomatis membangun image dari `Dockerfile` dan memberi URL HTTPS
+   (`https://<user>-<space>.hf.space`) yang memenuhi syarat WebAuthn.
 
 Catatan penting:
 
-- Jalankan **satu replika saja** (`numReplicas = 1` di `railway.toml`): challenge
-  passkey disimpan di memori proses, sehingga scale-out akan memecah sesi.
+- Free tier HF Spaces memakai disk *ephemeral*: `data/`, `signed/`, dan `certs/`
+  hilang saat Space di-rebuild/restart. Sertifikat demo dibuat ulang otomatis
+  saat boot, tetapi passkey perlu didaftarkan ulang. Untuk penyimpanan
+  persisten, gunakan Space dengan storage berbayar.
+- `app_port: 8000` di front matter harus cocok dengan port uvicorn di
+  `docker-entrypoint.sh` (HF tidak meng-inject `$PORT` seperti Railway).
+- Aplikasi harus berjalan sebagai **satu instance**: challenge passkey
+  disimpan di memori proses.
 - Untuk TTE yang sah secara hukum, private key seharusnya berada di HSM/PSrE
   tersertifikasi, bukan di container aplikasi.
 - Uji image secara lokal:
