@@ -1,0 +1,14 @@
+# Virtual environment & cache
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Materi kunci (private key) -- JANGAN pernah di-commit
+certs/
+
+# Variabel lingkungan lokal (contoh aman: .env.example)
+.env
+
+# Output demo (bisa dibuat ulang lewat skrip)
+# signed/ dan input/ sengaja dibiarkan agar hasil demo mudah diperiksa

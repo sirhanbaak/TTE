@@ -1,0 +1,14 @@
+# Virtual environment & cache
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# State lokal / materi kunci -- tidak boleh masuk image
+certs/
+data/
+signed/
+
+# Git & dokumentasi
+.git/
+.gitignore

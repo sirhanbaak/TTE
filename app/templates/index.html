@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo TTE - Tanda Tangan Elektronik PDF</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --accent:#38bdf8; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; --text:#e2e8f0; --muted:#94a3b8; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: "Segoe UI", system-ui, sans-serif; background:var(--bg); color:var(--text); }
+    header { padding:28px 24px 12px; text-align:center; }
+    header h1 { margin:0; font-size:1.6rem; }
+    header p { color:var(--muted); margin:6px 0 0; }
+    main { max-width:760px; margin:0 auto; padding:16px 24px 48px; }
+    .card { background:var(--card); border-radius:12px; padding:20px; margin:16px 0; box-shadow:0 8px 24px rgba(0,0,0,.25); }
+    .card h2 { margin:0 0 12px; font-size:1.05rem; display:flex; align-items:center; gap:8px; }
+    .step { display:inline-flex; width:24px; height:24px; border-radius:50%; background:var(--accent); color:#082f49; font-size:.85rem; align-items:center; justify-content:center; font-weight:700; }
+    label { display:block; font-size:.85rem; color:var(--muted); margin:10px 0 4px; }
+    select, input[type=text], input[type=file] { width:100%; padding:9px 10px; border-radius:8px; border:1px solid #334155; background:#0b1220; color:var(--text); }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .btn { display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:8px; border:0; font-weight:600; cursor:pointer; font-size:.9rem; }
+    .btn-primary { background:var(--accent); color:#082f49; }
+    .btn-ok { background:var(--ok); color:#052e16; }
+    .btn:disabled { opacity:.45; cursor:not-allowed; }
+    .btn-row { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+    .status { margin-top:12px; padding:10px 12px; border-radius:8px; font-size:.88rem; display:none; }
+    .status.show { display:block; }
+    .status.ok { background:rgba(34,197,94,.12); color:#86efac; border:1px solid rgba(34,197,94,.4); }
+    .status.err { background:rgba(239,68,68,.12); color:#fca5a5; border:1px solid rgba(239,68,68,.4); }
+    .status.info { background:rgba(56,189,248,.12); color:#7dd3fc; border:1px solid rgba(56,189,248,.4); }
+    .finger { font-size:2.4rem; line-height:1; }
+    .finger.armed { animation:pulse 1.2s infinite; }
+    .finger.big { font-size:4.2rem; margin-bottom:10px; }
+    @keyframes pulse { 0%,100% { transform:scale(1); opacity:1; } 50% { transform:scale(1.12); opacity:.75; } }
+    .overlay { position:fixed; inset:0; background:rgba(2,6,23,.8); display:flex; align-items:center; justify-content:center; z-index:50; }
+    .overlay[hidden] { display:none; }
+    .overlay-card { background:var(--card); border-radius:16px; padding:28px 32px; text-align:center; max-width:340px; width:90%; box-shadow:0 24px 60px rgba(0,0,0,.5); }
+    .overlay-card h3 { margin:0 0 6px; }
+    .muted { color:var(--muted); font-size:.82rem; }
+    ul.list { margin:8px 0 0; padding-left:18px; } ul.list li { margin:4px 0; }
+    a { color:var(--accent); }
+    .badge { font-size:.7rem; padding:2px 8px; border-radius:999px; background:rgba(56,189,248,.15); color:var(--accent); border:1px solid rgba(56,189,248,.35); }
+  </style>
+</head>
+<body>
+<header>
+  <h1>🔏 Demo TTE</h1>
+  <p>Tanda tangan elektronik PDF dengan sertifikat, TSA &amp; LTV</p>
+</header>
+<main>
+  <!-- Langkah 1: pilih PDF -->
+  <section class="card">
+    <h2><span class="step">1</span> Pilih file PDF</h2>
+    <label for="pdfSelect">PDF yang tersedia di folder input/</label>
+    <select id="pdfSelect">
+      <option value="">-- pilih file --</option>
+      {% for pdf in pdfs %}<option value="{{ pdf }}">{{ pdf }}</option>{% endfor %}
+    </select>
+    <label for="pdfUpload" style="margin-top:12px">atau unggah PDF dari komputer</label>
+    <input type="file" id="pdfUpload" accept="application/pdf">
+    <div id="fileStatus" class="status info"></div>
+  </section>
+
+  <!-- Langkah 2: passkey -->
+  <section class="card">
+    <h2><span class="step">2</span> Daftarkan passkey <span class="badge">sidik jari / Windows Hello</span></h2>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="registerBtn">Daftarkan passkey (sekali saja)</button>
+    </div>
+    <div id="passkeyStatus" class="status"></div>
+    <p class="muted">Passkey disimpan di perangkat Anda. Saat tombol tanda tangan ditekan, browser akan meminta sidik jari/PIN.</p>
+  </section>
+
+  <!-- Langkah 3: tanda tangan -->
+  <section class="card">
+    <h2><span class="step">3</span> Tempelkan sertifikat ke PDF</h2>
+    <div class="row">
+      <div><label for="signerName">Nama penanda tangan</label><input type="text" id="signerName" value="Demo TTE Signer"></div>
+      <div><label for="reason">Alasan</label><input type="text" id="reason" value="Persetujuan dokumen"></div>
+    </div>
+    <div class="row">
+      <div><label for="location">Lokasi</label><input type="text" id="location" value="Jakarta"></div>
+      <div><label for="tsa">TSA / LTV</label>
+        <select id="tsa">
+          <option value="digicert">DigiCert TSA + LTV (PAdES-LTA)</option>
+          <option value="freetsa">FreeTSA + LTV (PAdES-LTA)</option>
+          <option value="none">Tanpa TSA (offline)</option>
+        </select>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-ok" id="signBtn">✍️ Tanda tangani PDF</button>
+    </div>
+    <div id="signStatus" class="status"></div>
+    <div id="downloadBox" style="display:none; margin-top:10px;">⬇️ <a id="downloadLink" href="#">Unduh PDF hasil tanda tangan</a></div>
+  </section>
+
+  <!-- Hasil -->
+  <section class="card">
+    <h2>📁 PDF di folder signed/</h2>
+    {% if signed %}
+    <ul class="list">{% for name in signed %}<li><a href="/signed/{{ name }}">{{ name }}</a></li>{% endfor %}</ul>
+    {% else %}<p class="muted">Belum ada file hasil tanda tangan.</p>{% endif %}
+  </section>
+</main>
+
+<!-- Overlay: tempelkan sidik jari -->
+<div id="fingerOverlay" class="overlay" hidden>
+  <div class="overlay-card">
+    <div class="finger big" id="overlayFinger">🫆</div>
+    <h3 id="overlayTitle">Tempelkan sidik jari Anda</h3>
+    <p id="overlayText" class="muted">Gunakan pembaca sidik jari / Windows Hello pada perangkat.</p>
+    <div class="btn-row" style="justify-content:center">
+      <button class="btn btn-primary" id="overlayCancel">Batal</button>
+    </div>
+  </div>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>
